@@ -8,3 +8,12 @@ wheels/
 
 # Virtual environments
 .venv
+
+# Inputs and generated files: never commit these
+data/*
+!data/.gitkeep
+*.pdf
+*.npy
+*.gguf
+models/
+.ipynb_checkpoints/
