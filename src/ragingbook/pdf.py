@@ -55,3 +55,23 @@ def check_access(document: pymupdf.Document, path: str) -> None:
             "Ask the publisher for permission or an unrestricted copy."
         )
 
+def extract_pages(path: str) -> list[Page]:
+    """Read every page of a PDF. Empty pages are kept so page numbers stay correct."""
+    try:
+        with pymupdf.open(path, filetype="pdf") as document:
+            check_access(document, path)  # before reading any text
+            pages = [
+                Page(number, clean_text(page.get_text()))
+                for number, page in enumerate(document, start=1)
+            ]
+    except PdfError:
+        raise
+    except (RuntimeError, ValueError, pymupdf.mupdf.FzErrorBase) as error:
+        raise PdfError(f"Cannot read {path}: {error}") from error
+    words = sum(len(page.text.split()) for page in pages)
+    if words < MIN_WORDS_PER_PAGE * max(len(pages), 1):
+        raise PdfError(
+            f"{path} has almost no text ({words} words on {len(pages)} pages). "
+            "It is probably scanned; run OCR on it first."
+        )
+    return pages
