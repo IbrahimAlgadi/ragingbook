@@ -31,3 +31,27 @@ def clean_text(text: str) -> str:
     text = re.sub(r"(?<=\w)-\s*\n\s*(?=\w)", "-", text)
     return " ".join(text.split())
 
+
+def check_access(document: pymupdf.Document, path: str) -> None:
+    """Stop if this is not a PDF, it needs a password, or its settings block copying text."""
+    if not document.is_pdf:
+        raise PdfError(f"Cannot read {path}: it is not a PDF.")
+    if document.needs_pass:
+        raise PdfError(
+            f"{path} could not be opened without a password. "
+            "It may need one, or its encryption may be damaged."
+        )
+    # With no separate owner password, document.permissions allows everything, so read /P too.
+    permissions = document.permissions
+    if document.xref_get_key(-1, "Encrypt")[0] != "null":
+        kind, saved = document.xref_get_key(-1, "Encrypt/P")
+        if kind != "int":
+            raise PdfError(f"{path} is encrypted, but its copy setting cannot be read.")
+        permissions &= int(saved)
+    # PDF_PERM_COPY is the copy setting. PDF_PERM_ACCESSIBILITY only covers accessibility tools.
+    if not permissions & pymupdf.PDF_PERM_COPY:
+        raise PdfError(
+            f"{path} does not allow copying text, so ragingbook will not read it. "
+            "Ask the publisher for permission or an unrestricted copy."
+        )
+
