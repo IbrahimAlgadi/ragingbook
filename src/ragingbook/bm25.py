@@ -30,3 +30,6 @@ class BM25:
         self.average_length = sum(self.lengths) / len(self.lengths) if self.lengths else 0
 
 
+    def idf(self, word: str) -> float:
+        matches = len(self.postings.get(word, ()))
+        return math.log(1 + (len(self.lengths) - matches + 0.5) / (matches + 0.5))
