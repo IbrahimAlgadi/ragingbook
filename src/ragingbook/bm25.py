@@ -33,3 +33,18 @@ class BM25:
     def idf(self, word: str) -> float:
         matches = len(self.postings.get(word, ()))
         return math.log(1 + (len(self.lengths) - matches + 0.5) / (matches + 0.5))
+
+
+    def search(self, query: str, k: int = 5) -> list[tuple[int, float]]:
+        """ Return up to top k (document id, score) pairs, best first. """
+        scores: defaultdict[int, float] = defaultdict(float)
+
+        for word in tokenize(query):
+            idf = self.idf(word)
+
+            for doc_id, count in self.postings.get(word, ()):
+                length_ratio = self.lengths[doc_id] / self.average_length
+                norm = self.k1 * (1 - self.b + self.b * length_ratio)
+                scores[doc_id] += idf * count * (self.k1 + 1) / (count + norm)
+        return sorted(scores.items(), key=lambda item: (-item[1], item[0]))[:k]
+
