@@ -276,11 +276,15 @@ name = "ragingbook"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "numpy" },
     { name = "pymupdf" },
 ]
 
 [package.metadata]
-requires-dist = [{ name = "pymupdf", specifier = ">=2.3" }]
+requires-dist = [
+    { name = "numpy", specifier = ">=2.6.0" },
+    { name = "pymupdf", specifier = ">=2.3" },
+]
 
 [[package]]
 name = "tabulate"
