@@ -20,3 +20,14 @@ def top_k_python(
     scores = [(i, cosine_similarity(vector, query)) for i, vector in enumerate(vectors)]
     return sorted(scores, key=lambda item: (-item[1], item[0]))[:k]
 
+def normalize_rows(vectors: Sequence[Sequence[float]] | np.ndarray) -> np.ndarray:
+    """Scale every row to length 1, so a dot product equals cosine similarity."""
+    matrix = np.asarray(vectors, dtype=np.float32)
+    norms = np.linalg.norm(matrix, axis=1, keepdims=True)
+    return matrix / np.where(norms == 0, 1, norms)
+
+def top_k(matrix: np.ndarray, query: Sequence[float] | np.ndarray, k: int = 5) -> list[tuple[int, float]]:
+    """The same exact search as one matrix multiplication. Rows must be normalized."""
+    scores = matrix @ normalize_rows([query])[0]
+    order = np.argsort(-scores, kind="stable")[:k]
+    return [(int(i), float(scores[i])) for i in order]
