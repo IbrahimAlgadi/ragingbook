@@ -5,7 +5,8 @@ the first time it is needed, so keyword search and the tests work without them.
 """
 
 from functools import cache
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
+
 
 if TYPE_CHECKING:  # only for type hints: the real import is slow and happens later
     from sentence_transformers import SentenceTransformer
@@ -32,3 +33,28 @@ def load_embedder(model: str = EMBED_MODEL) -> "SentenceTransformer":
         raise ModelError(
             f"The embedding model {model} is not downloaded. See Setup in the README."
         ) from error
+
+def split_for_embedding(text: str, tokenizer: Any, max_tokens: int) -> list[tuple[str, int]]:
+    """Split text into pieces of whole words that each fit the embedding model.
+
+    Return (piece, number of tokens) pairs. Two of the model's tokens mark the start and end
+    of every text. A single word longer than the whole limit still gets its own piece, and
+    the model cuts that piece.
+    """
+    words = text.split()
+    if not words:
+        return [(text, 0)]
+    limit = max_tokens - 2
+    sizes = [len(ids) for ids in tokenizer(words, add_special_tokens=False)["input_ids"]]
+    pieces: list[tuple[str, int]] = []
+    current: list[str] = []
+    used = 0
+    for word, size in zip(words, sizes, strict=True):
+        if current and used + size > limit:
+            pieces.append((" ".join(current), used))
+            current, used = [], 0
+        current.append(word)
+        used += size
+    pieces.append((" ".join(current), used))
+    return pieces
+
