@@ -58,3 +58,30 @@ def split_for_embedding(text: str, tokenizer: Any, max_tokens: int) -> list[tupl
     pieces.append((" ".join(current), used))
     return pieces
 
+def embed(texts: list[str], model: str = EMBED_MODEL, batch_size: int = 32) -> list[list[float]]:
+    """Return one vector per text.
+
+    The model would silently ignore the end of a long text (for all-MiniLM-L6-v2, after 256
+    tokens), so a long text is split into pieces that fit. Its vector is the average of
+    their vectors, weighted by their number of tokens, so a short last piece counts less.
+    """
+    embedder = load_embedder(model)
+    pieces: list[str] = []
+    owners: list[int] = []
+    weights: list[int] = []
+    for number, text in enumerate(texts):
+        for piece, size in split_for_embedding(text, embedder.tokenizer, embedder.max_seq_length):
+            pieces.append(piece)
+            owners.append(number)
+            weights.append(max(size, 1))
+    piece_vectors = embedder.encode(pieces, batch_size=batch_size, normalize_embeddings=True)
+    vectors: list[list[float] | None] = [None] * len(texts)
+    totals = [0] * len(texts)
+    for number, vector, weight in zip(owners, piece_vectors.tolist(), weights, strict=True):
+        weighted = [value * weight for value in vector]
+        if vectors[number] is None:
+            vectors[number] = weighted
+        else:
+            vectors[number] = [a + b for a, b in zip(vectors[number], weighted, strict=True)]
+        totals[number] += weight
+    return [[value / total for value in vector] for vector, total in zip(vectors, totals)]
