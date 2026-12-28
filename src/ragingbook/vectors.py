@@ -31,3 +31,14 @@ def top_k(matrix: np.ndarray, query: Sequence[float] | np.ndarray, k: int = 5) -
     scores = matrix @ normalize_rows([query])[0]
     order = np.argsort(-scores, kind="stable")[:k]
     return [(int(i), float(scores[i])) for i in order]
+
+def save_matrix(path: str | Path, matrix: np.ndarray) -> None:
+    np.save(path, matrix, allow_pickle=False)
+
+
+def load_matrix(path: str | Path) -> np.ndarray | None:
+    """Return the saved matrix, or None if it is missing or damaged."""
+    try:
+        return np.load(path, allow_pickle=False)
+    except Exception:  # a damaged header can raise almost anything, even SyntaxError
+        return None
