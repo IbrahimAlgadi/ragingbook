@@ -30,3 +30,23 @@ def make_chunk(chunk_id: int, units: list[Unit]) -> Chunk:
 
     return Chunk(chunk_id, tuple((page, " ".join(words)) for page,words in by_page.items()))
 
+def check_sizes(size: int, overlap: int) -> None:
+    if size < 1:
+        raise ValueError(f"Chunk size must be at least 1, not {size}")
+    if not 0 <= overlap < size:
+        raise ValueError(f"overlap {overlap} must be at least 0 and smaller than size {size}")
+
+
+def chunk_words(pages: list[Page], size: int = 100, overlap: int = 20) -> list[Chunk]:
+    """Baseline: a sliding window of `size` words that ignores sentence boundaries."""
+    check_sizes(size, overlap)
+    words: list[Unit] = [([word], page.number) for page in pages for word in page.text.split()]
+    chunks: list[Chunk] = []
+
+    for start in range(0, len(words), size - overlap):
+        chunks.append(make_chunk(len(chunks), words[start : start + size]))
+        if start + size >= len(words):
+            break
+
+    return chunks
+
