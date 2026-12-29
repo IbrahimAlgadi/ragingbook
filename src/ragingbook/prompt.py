@@ -84,3 +84,18 @@ def build_messages(
     return messages, kept
 
 
+def find_cited_pages(text: str) -> list[int]:
+    """Return the page numbers in citations such as [p. 12], [pp. 12-13] or [p. 3, p. 7].
+
+    A shortened range such as [pp. 134-5] means 134 to 135.
+    """
+    pages: set[int] = set()
+    for citation in re.findall(r"\[pp?\.[^\]]*\]", text):
+        for first, last in re.findall(r"(\d+)(?:\s*[-–]\s*(\d+))?", citation):
+            last = last or first
+            if len(last) < len(first):
+                last = first[: -len(last)] + last
+            start, end = sorted((int(first), int(last)))
+            pages.update(range(start, end + 1))
+    return sorted(pages)
+
