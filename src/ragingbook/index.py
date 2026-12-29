@@ -45,3 +45,43 @@ def read_json(path: Path) -> Any:
 
 def write_json(path: Path, data: Any) -> None:
     path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+
+
+def open_index(
+    pdf_path: str,
+    settings: Settings | None = None,
+    rebuild: bool = False,
+    log: Callable[[str], None] = lambda message: None,
+) -> Retriever:
+    """Return a Retriever for the PDF, building the index only when something changed."""
+    settings = settings or Settings()
+    pdf_hash = file_hash(pdf_path)
+    folder = index_folder(pdf_hash)
+    manifest_path = folder / "manifest.json"
+    chunks_path = folder / "chunks.json"
+    vectors_path = folder / "vectors.npy"
+    manifest = {"format": FORMAT_VERSION, "pdf_sha256": pdf_hash, **asdict(settings)}
+
+    if not rebuild and read_json(manifest_path) == manifest:
+        saved = read_json(chunks_path)
+        matrix = load_matrix(vectors_path)
+        if saved and matrix is not None:
+            chunks = [Chunk(i, tuple(map(tuple, parts))) for i, parts in enumerate(saved)]
+            if len(matrix) == len(chunks):
+                log(f"Using the saved index: {len(chunks)} chunks in {folder}")
+                return Retriever(chunks, matrix, lambda texts: embed(texts, settings.embed_model))
+
+    log("Extracting text...")
+    pages = extract_pages(pdf_path)
+    chunks = CHUNKERS[settings.chunker](pages, settings.size, settings.overlap)
+    log(f"Embedding {len(chunks)} chunks from {len(pages)} pages...")
+    matrix = normalize_rows(embed([chunk.text for chunk in chunks], settings.embed_model))
+
+    # The manifest is removed first and written last, so a half-written index is never used.
+    folder.mkdir(parents=True, exist_ok=True)
+    manifest_path.unlink(missing_ok=True)
+    write_json(chunks_path, [chunk.parts for chunk in chunks])
+    save_matrix(vectors_path, matrix)
+    write_json(manifest_path, manifest)
+    log(f"Saved the index in {folder}")
+    return Retriever(chunks, matrix, lambda texts: embed(texts, settings.embed_model))
