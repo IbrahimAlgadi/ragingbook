@@ -4,19 +4,49 @@ all-MiniLM-L6-v2 turns text into vectors, and TinyLlama writes the answers. Each
 the first time it is needed, so keyword search and the tests work without them.
 """
 
+import os
 from functools import cache
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 
-if TYPE_CHECKING:  # only for type hints: the real import is slow and happens later
+if TYPE_CHECKING:  # only for type hints: the real imports are slow and happen later
+    from llama_cpp import Llama
     from sentence_transformers import SentenceTransformer
 
 EMBED_MODEL = "sentence-transformers/all-MiniLM-L6-v2"  # 384-dim vectors. fast. strong. CPU + GPU.
 EMBED_REVISION = "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"  # the exact version we tested
 
+PROJECT = Path(__file__).resolve().parents[2]  # the folder with pyproject.toml and models/
+LLM = os.environ.get("RAGINGBOOK_LLM", str(PROJECT / "models" / "tinyllama-1.1b-chat-v1.0.Q5_K_M.gguf"))
+CONTEXT_TOKENS = 2048  # TinyLlama's window: the prompt and the answer together
+MAX_TOKENS = 256  # the longest answer
+TEMPERATURE = 0.0  # always pick the most likely next token, so answers repeat
+STOP = ["</s>", "<|user|>"]  # the model stops when it writes one of these
+
 
 class ModelError(RuntimeError):
     """A local model is missing or failed."""
+
+
+class TooLongError(ModelError):
+    """The prompt and the answer do not fit in the model's window."""
+
+
+@cache
+def load_llm(path: str = LLM) -> "Llama":
+    """Load TinyLlama from its GGUF file."""
+    if not os.path.isfile(path):
+        raise ModelError(
+            f"TinyLlama model file not found: {path}. "
+            "Download it (see Setup in the README) or set RAGINGBOOK_LLM to the file's path."
+        )
+    from llama_cpp import Llama  # slow: it loads the llama.cpp library
+
+    try:
+        return Llama(model_path=path, n_ctx=CONTEXT_TOKENS, n_gpu_layers=-1, seed=0, verbose=False)
+    except (ValueError, RuntimeError) as error:
+        raise ModelError(f"Could not load the model {path}: {error}") from error
 
 
 @cache
@@ -33,6 +63,7 @@ def load_embedder(model: str = EMBED_MODEL) -> "SentenceTransformer":
         raise ModelError(
             f"The embedding model {model} is not downloaded. See Setup in the README."
         ) from error
+
 
 def split_for_embedding(text: str, tokenizer: Any, max_tokens: int) -> list[tuple[str, int]]:
     """Split text into pieces of whole words that each fit the embedding model.
@@ -57,6 +88,7 @@ def split_for_embedding(text: str, tokenizer: Any, max_tokens: int) -> list[tupl
         used += size
     pieces.append((" ".join(current), used))
     return pieces
+
 
 def embed(texts: list[str], model: str = EMBED_MODEL, batch_size: int = 32) -> list[list[float]]:
     """Return one vector per text.
