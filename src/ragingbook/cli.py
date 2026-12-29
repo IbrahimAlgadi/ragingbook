@@ -39,6 +39,55 @@ def run_search(args: argparse.Namespace) -> None:
     for rank, (chunk, score) in enumerate(hits, start=1):
         print(f"{rank}. {describe_pages(chunk)}  score {score:.4f}\n   {chunk.text[:200]}...\n")
 
+
+def print_piece(piece: str) -> None:
+    print(piece, end="", flush=True)
+
+
+def get_chunks(retriever: Retriever, question: str, args: argparse.Namespace) -> list[Chunk]:
+    return [chunk for chunk, _ in retriever.search(question, args.k, args.mode)]
+
+
+def show_answer(retriever: Retriever, question: str, args: argparse.Namespace) -> None:
+    chunks = get_chunks(retriever, question, args)
+    answer = answer_question(question, chunks, args.llm, on_text=print_piece)
+    print(flush=True)  # end the answer before any warning on stderr
+    if len(answer.sources) < len(chunks):
+        log(f"Note: only the best {len(answer.sources)} of {len(chunks)} chunks fit in the prompt.")
+    if answer.unsupported_pages:
+        log(f"Warning: cites pages the model was not given: {answer.unsupported_pages}")
+    if not answer.refused and not answer.cited_pages:
+        log("Warning: this answer cites no page. Check it against the document.")
+    if not answer.complete:
+        log(f"Warning: the answer reached its limit of {MAX_TOKENS} tokens and may be cut off.")
+    if args.show_sources:
+        print("\nSources given to the model:")
+        for number, chunk in enumerate(answer.sources, start=1):
+            print(f"  {number}. {describe_pages(chunk)}: {chunk.text[:100]}...")
+
+
+def run_ask(args: argparse.Namespace) -> None:
+    show_answer(get_retriever(args), args.question, args)
+
+
+def run_chat(args: argparse.Namespace) -> None:
+    retriever = get_retriever(args)
+    log("Ask a question, or type 'exit' to leave. Each question is answered on its own.")
+    while True:
+        try:
+            question = input("\n> ").strip()
+        except EOFError:
+            return
+        if question.lower() in ("exit", "quit"):
+            return
+        if not question:
+            continue
+        try:
+            show_answer(retriever, question, args)
+        except ModelError as error:
+            log(f"Error: {error}")
+
+
 def positive_int(text: str) -> int:
     number = int(text)
     if number < 1:
@@ -65,6 +114,12 @@ def build_parser() -> argparse.ArgumentParser:
     search.add_argument("--k", type=positive_int, default=DEFAULT_K, help="chunks to retrieve")
     search.add_argument("--mode", choices=MODES, default="hybrid")
 
+    chat = argparse.ArgumentParser(add_help=False)
+    chat.add_argument("--llm", default=LLM, help="path to the TinyLlama GGUF file")
+
+    sources = argparse.ArgumentParser(add_help=False)
+    sources.add_argument("--show-sources", action="store_true")
+
     parser = argparse.ArgumentParser(prog="ragingbook", description="Ask questions about a PDF, locally.")
     commands = parser.add_subparsers(required=True, metavar="command")
 
@@ -81,6 +136,11 @@ def build_parser() -> argparse.ArgumentParser:
     add("index", run_index, "read and index a PDF")
     search_command = add("search", run_search, "show matching chunks, without a chat model", search)
     search_command.add_argument("question", type=non_blank)
+
+    ask_command = add("ask", run_ask, "answer one question", search, chat, sources)
+    ask_command.add_argument("question", type=non_blank)
+    add("chat", run_chat, "answer questions until you exit", search, chat, sources)
+
     return parser
 
 
