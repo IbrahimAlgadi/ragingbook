@@ -33,3 +33,15 @@ def file_hash(path: str | Path) -> str:
 def index_folder(pdf_hash: str) -> Path:
     home = Path(os.environ.get("RAGINGBOOK_HOME", Path.home() / ".cache" / "ragingbook"))
     return home / pdf_hash[:16]
+
+
+def read_json(path: Path) -> Any:
+    """Return the parsed file, or None if it is missing or damaged."""
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (FileNotFoundError, ValueError):  # ValueError covers bad JSON and bad UTF-8
+        return None
+
+
+def write_json(path: Path, data: Any) -> None:
+    path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
