@@ -117,3 +117,18 @@ def embed(texts: list[str], model: str = EMBED_MODEL, batch_size: int = 32) -> l
             vectors[number] = [a + b for a, b in zip(vectors[number], weighted, strict=True)]
         totals[number] += weight
     return [[value / total for value in vector] for vector, total in zip(vectors, totals)]
+
+
+def plain_text(text: str) -> str:
+    """Stop text from being read as TinyLlama's own start and end markers."""
+    return text.replace("</s>", "< /s>").replace("<s>", "< s>")
+
+
+def format_prompt(messages: list[dict[str, str]]) -> str:
+    """Write the messages in the chat format TinyLlama was trained on."""
+    turns = [f"<|{m['role']}|>\n{plain_text(m['content'])}</s>\n" for m in messages]
+    return "".join(turns) + "<|assistant|>\n"
+
+
+def count_tokens(text: str, path: str = LLM) -> int:
+    return len(load_llm(path).tokenize(text.encode(), add_bos=False, special=True))
