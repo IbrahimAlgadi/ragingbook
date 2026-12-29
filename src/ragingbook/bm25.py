@@ -1,4 +1,4 @@
-"""BM25 keyward search with and inverted index"""
+"""BM25 keyword search with an inverted index"""
 
 import math
 from collections import Counter, defaultdict
