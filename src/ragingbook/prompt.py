@@ -2,6 +2,7 @@
 
 import re
 from collections.abc import Callable
+from typing import Any
 from dataclasses import dataclass
 
 from ragingbook.chunking import Chunk
@@ -99,3 +100,50 @@ def find_cited_pages(text: str) -> list[int]:
             pages.update(range(start, end + 1))
     return sorted(pages)
 
+
+def answer_question(
+    question: str,
+    chunks: list[Chunk],
+    model: str = LLM,
+    on_text: Callable[[str], None] | None = None,
+) -> Answer:
+    """Ask the model, passing each piece of text to `on_text` as it arrives.
+
+    If the whole prompt turns out to be too long, drop the lowest-ranked source and try
+    again. This happens before any answer text arrives.
+    """
+    if not chunks:
+        if on_text:
+            on_text(REFUSAL)
+        return Answer(REFUSAL, [], True, [], [], 0, True)
+    messages, sources = build_messages(question, chunks, model=model)
+    pieces: list[str] = []
+    last: dict[str, Any] = {}
+    while not last:
+        try:
+            for event in stream_chat(messages, model):
+                piece = event.get("text", "")
+                if piece:
+                    pieces.append(piece)
+                    if on_text:
+                        on_text(piece)
+                last = event
+        except TooLongError:
+            if pieces or len(sources) == 1:
+                raise
+            messages, sources = build_messages(question, sources[:-1], model=model)
+        else:
+            if "done_reason" not in last:
+                raise ModelError("The model's answer was empty or ended early.")
+    text = "".join(pieces).strip()
+    cited = find_cited_pages(text)
+    available = {page for chunk in sources for page in chunk.pages}
+    return Answer(
+        text=text,
+        sources=sources,
+        refused=text.rstrip(".") == REFUSAL.rstrip("."),
+        cited_pages=cited,
+        unsupported_pages=[page for page in cited if page not in available],
+        prompt_tokens=last.get("prompt_tokens", 0),
+        complete=last.get("done_reason") == "stop",
+    )
