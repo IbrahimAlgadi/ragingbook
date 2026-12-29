@@ -1,2 +1,1 @@
-def main() -> None:
-    print("Hello from ragingbook!")
+"""Ask questions about a PDF, locally: a small RAG system written from scratch."""
