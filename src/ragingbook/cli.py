@@ -1,4 +1,4 @@
-"""Command line: ragingbook index | search | ask | chat"""
+"""Command line: ragingbook index | search | ask | chat | eval"""
 
 import argparse
 import os
@@ -7,6 +7,8 @@ from collections.abc import Callable
 
 from ragingbook.chunking import CHUNKERS, Chunk
 from ragingbook.index import Settings, open_index
+from ragingbook.evaluate import check_answer, evaluate_retrieval, load_golden, missing_evidence
+from ragingbook.index import Settings, file_hash, open_index
 from ragingbook.llm import EMBED_MODEL, LLM, MAX_TOKENS, ModelError
 from ragingbook.pdf import PdfError
 from ragingbook.prompt import answer_question
@@ -87,6 +89,43 @@ def run_chat(args: argparse.Namespace) -> None:
         except ModelError as error:
             log(f"Error: {error}")
 
+def run_eval(args: argparse.Namespace) -> None:
+    golden = load_golden(args.golden)
+    if golden["sha256"] != file_hash(args.pdf):
+        raise ValueError(f"{args.golden} was written for a different PDF ({golden['document']}).")
+    questions = golden["questions"]
+    retriever = get_retriever(args)
+    missing = missing_evidence(questions, [chunk.text for chunk in retriever.chunks])
+    if missing:
+        log(f"Warning: evidence not found in any chunk for questions {missing}")
+
+    print(f"Retrieval, top {args.k} chunks")
+    print(f"{'mode':<8}{'hit rate':>10}{'MRR':>8}{'page hits':>12}   missed questions")
+    for mode in MODES:
+        result = evaluate_retrieval(
+            lambda question, k, mode=mode: [c for c, _ in retriever.search(question, k, mode)],
+            questions,
+            args.k,
+        )
+        missed = [qid for qid, rank in result["ranks"].items() if rank is None]
+        print(
+            f"{mode:<8}{result['hit_rate']:>10.0%}{result['mrr']:>8.2f}"
+            f"{result['page_hit_rate']:>12.0%}   {missed}"
+        )
+
+    if args.answers:
+        print(f"\nAnswers, {args.mode} search (automatic checks only; read the answers too)")
+        passed = 0
+        for question in questions:
+            chunks = get_chunks(retriever, question["question"], args)
+            answer = answer_question(question["question"], chunks, args.llm)
+            ok = check_answer(question, answer)
+            passed += ok
+            print(f"\n[{'pass' if ok else 'FAIL'}] {question['id']}. {question['question']}")
+            print(f"  model:    {answer.text}")
+            print(f"  expected: {question['answer'] or '(refusal)'} {question['pages']}")
+        print(f"\nPassed the automatic checks: {passed}/{len(questions)}")
+
 
 def positive_int(text: str) -> int:
     number = int(text)
@@ -140,6 +179,10 @@ def build_parser() -> argparse.ArgumentParser:
     ask_command = add("ask", run_ask, "answer one question", search, chat, sources)
     ask_command.add_argument("question", type=non_blank)
     add("chat", run_chat, "answer questions until you exit", search, chat, sources)
+
+    evaluate = add("eval", run_eval, "score against a golden question file", search, chat)
+    evaluate.add_argument("golden")
+    evaluate.add_argument("--answers", action="store_true", help="also generate every answer")
 
     return parser
 
