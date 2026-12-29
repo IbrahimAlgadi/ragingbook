@@ -5,6 +5,7 @@ the first time it is needed, so keyword search and the tests work without them.
 """
 
 import os
+from collections.abc import Iterator
 from functools import cache
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -132,3 +133,26 @@ def format_prompt(messages: list[dict[str, str]]) -> str:
 
 def count_tokens(text: str, path: str = LLM) -> int:
     return len(load_llm(path).tokenize(text.encode(), add_bos=False, special=True))
+
+
+def stream_chat(messages: list[dict[str, str]], model: str = LLM) -> Iterator[dict[str, Any]]:
+    """Yield the answer piece by piece, then one last item that says why it stopped."""
+    llm = load_llm(model)
+    prompt = format_prompt(messages)
+    prompt_tokens = count_tokens(prompt, model) + 1  # llama.cpp adds a start token
+    if prompt_tokens + MAX_TOKENS > CONTEXT_TOKENS:
+        raise TooLongError(
+            f"The prompt has {prompt_tokens} tokens, but only {CONTEXT_TOKENS - MAX_TOKENS} fit "
+            "with room for the answer. Use a smaller --size or --k, or a shorter question."
+        )
+    out = llm(prompt, max_tokens=MAX_TOKENS, temperature=TEMPERATURE, stop=STOP, echo=False, stream=True)
+    try:
+        for chunk in out:
+            choice = chunk["choices"][0]
+            if choice["text"]:
+                yield {"text": choice["text"]}
+            if choice["finish_reason"]:
+                yield {"done_reason": choice["finish_reason"], "prompt_tokens": prompt_tokens}
+    except (ValueError, RuntimeError) as error:
+        raise ModelError(f"The model failed while answering: {error}") from error
+
