@@ -1,0 +1,358 @@
+{
+  "document": "learning-patterns.pdf",
+  "title": "Learning Patterns, Lydia Hallie and Addy Osmani (CC BY-NC 4.0)",
+  "sha256": "26ec3b1274fbeb0ce56634f1418034553d6d0097640ec81d3228dac2c830d7bf",
+  "page_numbers": "1-based PDF page positions, not numbers printed on the page",
+  "status": "draft questions written by Claude from the page text; review and edit. 1-27 were written before any retrieval code ran. 28-29 were added after the first run, because 21-22 (type arabic-mixed) contain English terms and so do not test Arabic-only questions.",
+  "questions": [
+    {
+      "id": 1,
+      "type": "exact",
+      "question": "Which company created React, and in what year?",
+      "pages": [
+        9
+      ],
+      "answer": "Facebook, in 2013.",
+      "evidence": [
+        "React library, created by Facebook in 2013"
+      ]
+    },
+    {
+      "id": 2,
+      "type": "exact",
+      "question": "What is a Singleton class?",
+      "pages": [
+        35,
+        36
+      ],
+      "answer": "A class that can be instantiated once and accessed globally.",
+      "evidence": [
+        "classes which can be instantiated once",
+        "should only be able to get instantiated once"
+      ]
+    },
+    {
+      "id": 3,
+      "type": "paraphrase",
+      "question": "How can I give deeply nested components direct access to data without handing it down through every layer?",
+      "pages": [
+        57
+      ],
+      "answer": "The Provider Pattern: wrap components in a Provider made with React Context.",
+      "evidence": [
+        "we can wrap all components in a Provider",
+        "we can make data available to multiple components"
+      ]
+    },
+    {
+      "id": 4,
+      "type": "paraphrase",
+      "question": "If an object does not have the property I ask for, where does JavaScript look next?",
+      "pages": [
+        68,
+        72
+      ],
+      "answer": "Down the prototype chain.",
+      "evidence": [
+        "JavaScript will go down the prototype chain",
+        "recursively walks down all the objects"
+      ]
+    },
+    {
+      "id": 5,
+      "type": "paraphrase",
+      "question": "Is splitting logic components from view components still necessary in modern React, and why?",
+      "pages": [
+        83,
+        84
+      ],
+      "answer": "Not necessary: Hooks achieve the same result, and the pattern can be overkill in small apps.",
+      "evidence": [
+        "Hooks make it possible to achieve the same result",
+        "It saves us the extra layer"
+      ]
+    },
+    {
+      "id": 6,
+      "type": "paraphrase",
+      "question": "How do you stop many objects from all talking directly to one another?",
+      "pages": [
+        118,
+        123
+      ],
+      "answer": "Use a mediator that handles requests and forwards them.",
+      "evidence": [
+        "requests get handled by the mediator",
+        "letting all communication flow through one central point"
+      ]
+    },
+    {
+      "id": 7,
+      "type": "exact",
+      "question": "Why does the React team discourage mixins?",
+      "pages": [
+        116
+      ],
+      "answer": "They add unnecessary complexity and make components hard to maintain and reuse.",
+      "evidence": [
+        "discourages the use of mixins"
+      ]
+    },
+    {
+      "id": 8,
+      "type": "ocr",
+      "question": "What is the flyweight pattern useful for?",
+      "pages": [
+        182,
+        186
+      ],
+      "answer": "Conserving memory when creating a large number of similar objects.",
+      "evidence": [
+        "useful way to conserve memory"
+      ]
+    },
+    {
+      "id": 9,
+      "type": "exact",
+      "question": "What is one downside of the render prop pattern?",
+      "pages": [
+        134
+      ],
+      "answer": "Deep component nesting.",
+      "evidence": [
+        "downsides is deep component nesting"
+      ]
+    },
+    {
+      "id": 10,
+      "type": "ocr",
+      "question": "Which three commands are created for the order manager?",
+      "pages": [
+        203
+      ],
+      "answer": "PlaceOrderCommand, CancelOrderCommand and TrackOrderCommand.",
+      "evidence": [
+        "CancelOrderCommand"
+      ]
+    },
+    {
+      "id": 11,
+      "type": "exact",
+      "question": "How can the Compound Component pattern be implemented without the Context API?",
+      "pages": [
+        196
+      ],
+      "answer": "Map over the children with React.Children.map and clone them with the extra props.",
+      "evidence": [
+        "mapping over the children of the component"
+      ]
+    },
+    {
+      "id": 12,
+      "type": "paraphrase",
+      "question": "What can make a server-rendered page slow to send its first byte?",
+      "pages": [
+        229
+      ],
+      "answer": "Many simultaneous users, a slow network, or unoptimized server code.",
+      "evidence": [
+        "excess load on the server"
+      ]
+    },
+    {
+      "id": 13,
+      "type": "paraphrase",
+      "question": "What happens to hydration work when the user types something in concurrent mode?",
+      "pages": [
+        253
+      ],
+      "answer": "React pauses the hydration task and switches to the user input.",
+      "evidence": [
+        "React will pause the hydration task"
+      ]
+    },
+    {
+      "id": 14,
+      "type": "exact",
+      "question": "Who popularized the term Islands architecture?",
+      "pages": [
+        314
+      ],
+      "answer": "Katie Sylor-Miller and Jason Miller.",
+      "evidence": [
+        "popularized by Katie Sylor-Miller"
+      ]
+    },
+    {
+      "id": 15,
+      "type": "ocr",
+      "question": "How much smaller did the initial bundle get after dynamically importing the EmojiPicker?",
+      "pages": [
+        349,
+        352
+      ],
+      "answer": "It went from 1.5 MiB to 1.33 MiB.",
+      "evidence": [
+        "managed to reduce the initial bundle size",
+        "initial bundle was 1.5 MiB"
+      ]
+    },
+    {
+      "id": 16,
+      "type": "paraphrase",
+      "question": "How can I show something cheap in place of an expensive third-party widget until it is needed?",
+      "pages": [
+        363
+      ],
+      "answer": "Use a facade: a simple preview or placeholder such as an image or screenshot.",
+      "evidence": [
+        "use a facade",
+        "A facade is a simple"
+      ]
+    },
+    {
+      "id": 17,
+      "type": "exact",
+      "question": "What is the maximum number of TCP connections between client and server in HTTP/1.1?",
+      "pages": [
+        396
+      ],
+      "answer": "6.",
+      "evidence": [
+        "maximum amount of 6 TCP connections"
+      ]
+    },
+    {
+      "id": 18,
+      "type": "exact",
+      "question": "Which module syntax can be tree-shaken?",
+      "pages": [
+        409
+      ],
+      "answer": "ES2015 modules (import and export).",
+      "evidence": [
+        "Only modules defined with the ES2015 module syntax"
+      ]
+    },
+    {
+      "id": 19,
+      "type": "paraphrase",
+      "question": "In the products example, how often is the static page refreshed in the background?",
+      "pages": [
+        244
+      ],
+      "answer": "Every 60 seconds (one minute).",
+      "evidence": [
+        "revalidate after 60 seconds",
+        "Every one minute the static page"
+      ]
+    },
+    {
+      "id": 20,
+      "type": "exact",
+      "question": "Who wrote the react-virtualized library?",
+      "pages": [
+        423
+      ],
+      "answer": "Brian Vaughn.",
+      "evidence": [
+        "windowing library by Brian Vaughn"
+      ]
+    },
+    {
+      "id": 21,
+      "type": "arabic-mixed",
+      "question": "ما أضرار الإفراط في استخدام كائن Proxy؟",
+      "pages": [
+        54
+      ],
+      "answer": "قد يضر بأداء التطبيق.",
+      "evidence": [
+        "Overusing the Proxy object"
+      ]
+    },
+    {
+      "id": 22,
+      "type": "arabic-mixed",
+      "question": "كيف يحل HTTP/2 مشكلة توقف الطلبات خلف طلب بطيء؟",
+      "pages": [
+        396,
+        397
+      ],
+      "answer": "بإرسال عدة طلبات على اتصال TCP واحد قبل اكتمال الطلب السابق.",
+      "evidence": [
+        "solves head of line blocking",
+        "multiple bidirectional streams",
+        "makes use of bidirectional streams"
+      ]
+    },
+    {
+      "id": 23,
+      "type": "unanswerable",
+      "question": "How much does the printed edition of the book cost?",
+      "pages": [],
+      "answer": "",
+      "evidence": []
+    },
+    {
+      "id": 24,
+      "type": "unanswerable",
+      "question": "How do signals work in Angular?",
+      "pages": [],
+      "answer": "",
+      "evidence": []
+    },
+    {
+      "id": 25,
+      "type": "unanswerable",
+      "question": "How much smaller are files compressed with Brotli than with gzip?",
+      "pages": [],
+      "answer": "",
+      "evidence": []
+    },
+    {
+      "id": 26,
+      "type": "unanswerable",
+      "question": "How do I configure Kubernetes autoscaling?",
+      "pages": [],
+      "answer": "",
+      "evidence": []
+    },
+    {
+      "id": 27,
+      "type": "unanswerable",
+      "question": "Which database should I use to persist the Redux store?",
+      "pages": [],
+      "answer": "",
+      "evidence": []
+    },
+    {
+      "id": 28,
+      "type": "arabic",
+      "question": "كيف نوفر الذاكرة عند إنشاء عدد كبير من الكائنات المتشابهة؟",
+      "pages": [
+        182,
+        186
+      ],
+      "answer": "باستخدام نمط وزن الذبابة (Flyweight) الذي يعيد استعمال الكائنات المتطابقة.",
+      "evidence": [
+        "useful way to conserve memory"
+      ]
+    },
+    {
+      "id": 29,
+      "type": "arabic",
+      "question": "كيف نعرض القوائم الطويلة بسرعة دون رسم كل صفوفها؟",
+      "pages": [
+        423,
+        424
+      ],
+      "answer": "بعرض الصفوف الظاهرة فقط (List Virtualization).",
+      "evidence": [
+        "rendering only visible rows of content",
+        "focuses on rendering just items visible"
+      ]
+    }
+  ],
+  "evidence": "Short exact phrases from the PDF. A retrieved chunk counts as a hit when it contains at least one of them. Added after the first run showed that matching pages alone overstated retrieval (question 12); page 83 was added to question 5 at the same time. Question 15's first phrase was replaced after a review found that it could never match: the scan reads 1.5 MiB on page 352 as 1.5M1iB."
+}
