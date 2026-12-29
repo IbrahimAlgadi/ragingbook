@@ -43,3 +43,44 @@ def format_source(number: int, chunk: Chunk) -> str:
     """Show one chunk with a marker before the text of each page."""
     body = "\n".join(f"[p. {page}] {text}" for page, text in chunk.parts)
     return f"Source {number}\n{body}"
+
+
+def build_messages(
+    question: str,
+    chunks: list[Chunk],
+    budget: int = CONTEXT_TOKENS - MAX_TOKENS,
+    model: str = LLM,
+) -> tuple[list[dict[str, str]], list[Chunk]]:
+    """Return the chat messages and the chunks that fit the token budget, best first.
+
+    Each part is counted on its own, so the total can be off by a few tokens. The model
+    checks the whole prompt again before answering.
+    """
+    empty = [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "user", "content": f"Question: {question}"},
+    ]
+    used = count_tokens(format_prompt(empty), model) + 1  # llama.cpp adds a start token
+    sources: list[str] = []
+    kept: list[Chunk] = []
+    for chunk in chunks:
+        source = format_source(len(kept) + 1, chunk)
+        cost = count_tokens(source + "\n\n", model)
+        if used + cost > budget:
+            break
+        used += cost
+        sources.append(source)
+        kept.append(chunk)
+    if not kept:
+        raise TooLongError(
+            "Even the best source does not fit in TinyLlama's window with this question. "
+            "Use a shorter question or a smaller --size."
+        )
+    content = "\n\n".join([*sources, f"Question: {question}"])
+    messages = [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "user", "content": content},
+    ]
+    return messages, kept
+
+
