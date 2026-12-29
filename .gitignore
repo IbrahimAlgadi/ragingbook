@@ -17,3 +17,6 @@ data/*
 *.gguf
 models/
 .ipynb_checkpoints/
+
+# Notes for the coding agent
+CLAUDE.md
